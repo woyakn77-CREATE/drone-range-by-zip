@@ -1,0 +1,16 @@
+{
+  "name": "drone-range-by-zip",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZIP code lookup: distance from Havana, theoretical drone reach, and flight time",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "build": "node scripts/build-zips.js && python3 scripts/build-map.py"
+  },
+  "devDependencies": {
+    "us-atlas": "3.0.1",
+    "us-zips": "2022.9.1",
+    "world-atlas": "2.0.2",
+    "zipcodes": "8.0.0"
+  }
+}

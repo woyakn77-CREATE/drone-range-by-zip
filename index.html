@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drone range by ZIP</title>
+<meta name="claude:search" content="A ZIP code lookup that shows, for a US ZIP, the distance from Havana, which of four long-range drone models could reach it on paper, and the flight time for each. A nautical-chart style map draws a range arc per drone and pins the ZIP. Hypothetical range calculator, distance checker, drone range map.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1a24);--ink:light-dark(#14212b,#eaf1f4);--soft:light-dark(#4b5b66,#a9bac4);--rule:light-dark(#c9d5db,#2c4250);--sea:light-dark(#bfe0ee,#123247);--land:light-dark(#f6dd9a,#4c4a35);--far:light-dark(#ead9ae,#36392f);--edge:light-dark(#a8904f,#7d7850);--mag:light-dark(#a8126b,#ff7cc4);--on:light-dark(#ffffff,#0c1a24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Segoe UI",Arial,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+.band{padding:24px max(5vw,16px)}.in{max-width:1160px;margin:auto}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800}
+p{margin:0;max-width:66ch}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
+label{font-weight:600;display:block}
+#zip{display:block;width:9em;height:52px;margin-top:4px;padding:4px 14px 0;font:800 24px Overpass,Arial,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:4px}
+button{font:600 16px Overpass,Arial,sans-serif;min-height:44px;padding:4px 14px 0;border-radius:4px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+#go{height:52px;padding-inline:22px;background:var(--mag);border-color:var(--mag);color:var(--on)}
+#ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#msg{min-height:1.5em;margin-top:10px;color:var(--mag);font-weight:600}
+</style>
+<header class="band"><div class="in">
+<h1>Drone range by ZIP</h1>
+<p>Enter a US ZIP code to see its distance from Havana, which drones could reach it on paper, and how long the flight would take.</p>
+<form id="f"><label for="zip">ZIP code<input id="zip" name="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" aria-describedby="msg"></label><button id="go">Check</button></form>
+<div id="ex" aria-label="Example ZIP codes"></div>
+<p id="msg" role="status">Loading ZIP codes</p>
+</div></header>
+<style>
+#mapwrap{background:var(--sea)}#map{display:block;width:100%;max-width:1240px;margin:auto}
+#map text{font-family:Overpass,Arial,sans-serif;font-weight:800;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round;fill:var(--ink)}
+</style>
+<div id="mapwrap"><svg id="map" viewBox="-1500 -890 2980 2030" role="img" aria-label="Map of the United States with drone range arcs centered on Havana"></svg></div>
+<style>
+#place{font-size:clamp(26px,4.5vw,36px);line-height:1.1;font-weight:800;margin:0 0 4px}
+#sum{font-size:18px}
+.d{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr);gap:4px 24px;padding:18px 0;border-top:1px solid var(--rule)}
+.d h3{margin:0;font-size:20px;line-height:1.25}.d small{font-size:14px;color:var(--soft);display:block}
+.d b{font-size:20px;line-height:1.25;display:block}
+.no b{color:var(--soft)}
+.bar{grid-column:1/-1;position:relative;height:16px;margin-top:10px;background:light-dark(#edf2f4,#182c39)}
+.bar i{position:absolute;inset-block:0;left:0}.bar .mx{opacity:.38}
+.bar u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:var(--ink)}
+#key{font-size:14px;color:var(--soft);margin:14px 0 0}
+@media(max-width:600px){.d{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.d>div:first-child{grid-column:1/-1}}
+</style>
+<main class="band"><div class="in" aria-live="polite">
+<h2 id="place">&nbsp;</h2><p id="sum"></p>
+<div id="list" style="margin-top:18px"></div>
+<p id="key">Bars: solid is the lower range estimate, pale is the highest claim, and the upright line is this ZIP.</p>
+</div></main>
+<style>#notes{border-top:1px solid var(--rule)}#notes h2{font-size:22px;margin:0 0 8px}#notes li{margin-bottom:8px;max-width:75ch}#notes ul{padding-left:20px;margin:0}a{color:var(--mag)}</style>
+<section class="band" id="notes"><div class="in"><h2>Read this with care</h2><ul>
+<li><strong>Hypothetical.</strong> Being in range does not mean an attack is likely. US intelligence reports say Cuba acquired Russian and Iranian drones, but no model is publicly confirmed there, and Cuba and Russia deny it.</li>
+<li><strong>The FP-1 and FP-1ER are Ukrainian.</strong> They are here only to compare range. The sources below do not place them in Cuba.</li>
+<li><strong>Ranges are estimates or maker claims.</strong> The Shahed-136 top figure is Iran's own.</li>
+<li><strong>Times are a best case for the drone:</strong> a straight line at cruise speed, with no wind, detours or air defenses.</li>
+<li><strong>Distance</strong> runs from central Havana to the center of the ZIP area. A launch from elsewhere in Cuba would change it.</li>
+<li><strong>Not an alert tool.</strong> For real emergencies, follow local officials and Wireless Emergency Alerts.</li>
+</ul>
+<p style="margin-top:14px;font-size:14px;color:var(--soft)">Sources as of December 28, 2026: Shahed ranges and speeds, <a href="https://adversariesintheamericas.com/cuba-map/">Cuba range map</a> and <a href="https://kyivindependent.com/everything-we-know-about-russias-drones-including-the-ones-that-reached-poland-2">Kyiv Independent</a>. FP-1 and FP-1ER, <a href="https://www.hisutton.com/FP-1-Drone.html">Covert Shores</a> and <a href="https://thedefender.media/en/2026/07/new-fire-point-fp1-3400/">Defender Media</a>. ZIP locations, US Census ZIP areas through the us-zips and zipcodes packages.</p>
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i),H=[23.14,-82.35];
+// lo = lower range estimate, hi = highest claim (miles); v = cruise speed, slow to fast (mph); az = where the arc label sits
+const D=[
+ {n:'Shahed-131',o:'Iranian design',lo:435,hi:559,v:[112,112],c:'light-dark(#b3261e,#ff8a80)',az:-76},
+ {n:'Shahed-136',o:'Iranian design',lo:620,hi:1553,v:[115,115],c:'light-dark(#1f5fa8,#7db8ff)',az:-52},
+ {n:'FP-1',o:'Ukrainian, for comparison only',lo:621,hi:994,v:[87,112],c:'light-dark(#a04f00,#ffb066)',az:-40},
+ {n:'FP-1ER',o:'Ukrainian, for comparison only',lo:1553,hi:2113,v:[87,112],c:'light-dark(#6a3d9a,#c9a4f5)',az:-44}];
+const EX=[['Miami','33130'],['Atlanta','30303'],['Washington DC','20001'],['Chicago','60601'],['Denver','80202']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),nf=x=>Math.round(x).toLocaleString('en-US');
+const rad=x=>x*Math.PI/180,{sin,cos,tan,atan,atan2,sqrt,asin,PI}=Math;
+function miles(la,lo){ // Vincenty distance on the WGS84 ellipsoid
+  const a=6378137,f=1/298.257223563,b=a*(1-f),U=atan((1-f)*tan(rad(H[0]))),W=atan((1-f)*tan(rad(la))),L=rad(lo-H[1]);let l=L,ss,cs,s,c2,cm;
+  for(let i=0;i<60;i++){ss=sqrt((cos(W)*sin(l))**2+(cos(U)*sin(W)-sin(U)*cos(W)*cos(l))**2);if(!ss)return 0;cs=sin(U)*sin(W)+cos(U)*cos(W)*cos(l);s=atan2(ss,cs);
+    const sa=cos(U)*cos(W)*sin(l)/ss;c2=1-sa*sa;cm=c2?cs-2*sin(U)*sin(W)/c2:0;const C=f/16*c2*(4+f*(4-3*c2)),p=l;l=L+(1-C)*f*sa*(s+C*ss*(cm+C*cs*(2*cm*cm-1)));if(Math.abs(l-p)<1e-11)break}
+  const u=c2*(a*a-b*b)/b/b,A=1+u/16384*(4096+u*(-768+u*(320-175*u))),B=u/1024*(256+u*(-128+u*(74-47*u)));
+  return b*A*(s-B*ss*(cm+B/4*(cs*(2*cm*cm-1)-B/6*cm*(4*ss*ss-3)*(4*cm*cm-3))))/1609.344}
+const p1=rad(29.5),n=(sin(p1)+sin(rad(45.5)))/2,cc=cos(p1)**2+2*n*sin(p1),r0=sqrt(cc-2*n*sin(rad(37.5)))/n;
+const proj=(la,lo)=>{const r=sqrt(cc-2*n*sin(rad(la)))/n,t=n*rad(lo+96);return[3958.8*r*sin(t),-3958.8*(r0-r*cos(t))]};
+const at=(R,az)=>{const d=R/3958.8,a=rad(H[0]),z=rad(az),la=asin(sin(a)*cos(d)+cos(a)*sin(d)*cos(z));return proj(la*180/PI,H[1]+atan2(sin(z)*sin(d)*cos(a),cos(d)-sin(a)*sin(la))*180/PI)};
+const time=h=>{const m=Math.round(h*60),H=m/60|0;return(H?H+'\u00a0h\u00a0':'')+(m%60?m%60+'\u00a0min':'')||'0 min'};
+let Z=null,geo=[],cur=null;
+function draw(){const w=$('map').clientWidth||360,k=2980/w,fs=Math.min(17,Math.max(13,w/50))*k;
+  const T=(x,y,t,c,a='middle',s=fs)=>`<text x="${x}" y="${y}" font-size="${s}" stroke-width="${4*k}" text-anchor="${a}" style="fill:${c}">${esc(t)}</text>`;
+  const g=x=>geo.find(e=>e.name===x)?.d||'',[hx,hy]=proj(...H);
+  let s=`<path d="${g('other')}" style="fill:var(--far)"/><path d="${g('states')}" style="fill:var(--land);stroke:var(--edge)" stroke-width="${.8*k}"/><path d="${g('cuba')}" style="fill:var(--far);stroke:var(--edge)" stroke-width="${.8*k}"/>`;
+  D.forEach(d=>{let p='';for(let a=-130;a<=140;a+=2)p+=(p?'L':'M')+at(d.hi,a).map(v=>v.toFixed(1)).join(' ');s+=`<path d="${p}" fill="none" style="stroke:${d.c}" stroke-width="${2.5*k}"/>`});
+  let pin='';
+  if(cur){const[x,y]=proj(cur.la,cur.lo);if(x>-1500&&x<1480&&y>-890&&y<1140){s+=`<path d="M${hx} ${hy}L${x} ${y}" style="stroke:var(--ink)" stroke-width="${1.6*k}" stroke-dasharray="${5*k} ${4*k}"/>`;
+    const e=x>900?'end':x<-900?'start':'middle';pin=`<circle cx="${x}" cy="${y}" r="${6.5*k}" style="fill:var(--mag);stroke:var(--bg)" stroke-width="${2*k}"/>`+T(x,y-12*k,cur.z,'var(--mag)',e,fs*1.2)}}
+  D.forEach(d=>{const[x,y]=at(d.hi,d.az);s+=T(x,y,d.n,d.c)});
+  s+=`<circle cx="${hx}" cy="${hy}" r="${5*k}" style="fill:var(--ink)"/>`+T(hx-9*k,hy+fs*.9,'Havana','var(--ink)','end')+pin;
+  $('map').innerHTML=s}
+function show(z){z=z.trim();
+  if(!/^\d{5}$/.test(z)){$('msg').textContent='Enter a 5-digit ZIP code.';return}
+  if(!Z)return;const r=Z.get(z);
+  if(!r){$('msg').textContent=`${z} was not found. Check the digits or try a nearby ZIP.`;return}
+  $('msg').textContent='';$('zip').value=z;const la=+r[1],lo=+r[2],d=miles(la,lo);cur={z,la,lo};
+  try{localStorage.setItem('zip',z)}catch{}
+  const sh=D.slice(0,2).filter(q=>d<=q.hi),all=D.filter(q=>d<=q.hi).length;
+  $('place').textContent=(r[3]?`${r[3]}, ${r[4]} ${z}`:z)+`: ${nf(d)} miles from Havana`;
+  const[mx,my]=proj(la,lo);
+  $('sum').textContent=(sh.length===2?'Both Iranian-design drones could reach here at their highest claimed range.':sh.length?`Of the two Iranian-design drones, only the ${sh[0].n} could reach here at its highest claimed range.`:'Neither Iranian-design drone could reach here.')+(all?'':' None of the four models has the range.')+(mx<-1500||mx>1480||my<-890||my>1140?' This ZIP is outside the map area.':'');
+  const top=Math.max(2200,d*1.03),pc=v=>(v/top*100).toFixed(2)+'%';
+  $('list').innerHTML=D.map(q=>{const ok=d<=q.hi,sure=d<=q.lo,a=time(d/q.v[1]),b=time(d/q.v[0]);
+    return`<div class="d ${ok?'':'no'}"><div><h3>${q.n}</h3><small>${q.o}</small></div><div><b>${sure?'In range':ok?'In range only at highest claim':'Out of range'}</b><small>${ok?`${nf(q.hi-d)} mi inside its ${nf(q.hi)} mi limit`:`${nf(d-q.hi)} mi beyond its ${nf(q.hi)} mi limit`}</small></div><div><b>${ok?(a===b?a:a+' to '+b):'Cannot reach'}</b><small>${ok?'Flight time at '+(q.v[0]===q.v[1]?q.v[0]:q.v[0]+' to '+q.v[1])+' mph':'No flight time'}</small></div><div class="bar" aria-hidden="true"><i class="mx" style="width:${pc(q.hi)};background:${q.c}"></i><i style="width:${pc(q.lo)};background:${q.c}"></i><u style="left:${pc(d)}"></u></div></div>`}).join('');
+  draw()}
+$('ex').innerHTML=EX.map(e=>`<button type="button" data-z="${e[1]}">${e[0]}</button>`).join('');
+$('ex').onclick=e=>{const z=e.target.dataset.z;if(z)show(z)};
+$('f').onsubmit=e=>{e.preventDefault();show($('zip').value)};
+$('zip').oninput=e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v;if(v.length===5)show(v);else $('msg').textContent=''};
+let start='33130';try{start=localStorage.getItem('zip')||start}catch{}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({zip:$('zip').value}));
+const boot=d=>{if(d?.zip)start=d.zip;$('zip').value=start;if(Z)show(start)};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+const ro=new ResizeObserver(draw);ro.observe($('mapwrap'));
+fetch('map.json').then(r=>r.json()).then(j=>{geo=j;draw()}).catch(()=>{});
+(async()=>{try{const r=await fetch('zips.csv');if(!r.ok)throw 0;const rd=r.body.getReader(),dc=new TextDecoder();let t='',b=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;b+=value.length;t+=dc.decode(value,{stream:true});$('msg').textContent=`Loading ZIP codes, ${(b/1e6).toFixed(1)} of 1.4 MB`}
+  Z=new Map(t.trim().split('\n').slice(1).map(l=>{const c=l.trim().split(',');return[c[0],c]}));$('msg').textContent='';show($('zip').value||start)
+ }catch{$('msg').textContent='The ZIP list did not load. Reload the page to try again.'}})();
+}
+</script></body></html>
